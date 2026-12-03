@@ -1,0 +1,11 @@
+FOTOS DEL SLIDER DEL CATÁLOGO (página Tienda)
+=============================================
+Copia aquí 3 fotos horizontales (16:9 o más anchas, ancho 1800-2400 px, menos de 400 KB cada una):
+
+  shop-hero-1.jpg   (hoy: foto del hombre apoyado, de la landing)
+  shop-hero-2.jpg   (hoy: pareja espalda con espalda)
+  shop-hero-3.jpg   (hoy: mujer sentada)
+
+El texto "Nuestra Colección" se lee sobre la IZQUIERDA de la foto: deja ahí una zona tranquila
+y coloca al modelo hacia la derecha, como en el diseño.
+El encuadre en celular se ajusta en src/shop/ShopHero.jsx (const FOCOS).

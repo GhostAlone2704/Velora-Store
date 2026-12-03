@@ -1,0 +1,39 @@
+# Blueprint de Render: crea la base 2 (Postgres), la API (Spring Boot) y el frontend (sitio estático).
+# La base 1 (Supabase) se crea en supabase.com y sus credenciales se cargan como variables (sync: false).
+databases:
+  - name: diamond-core-db
+    databaseName: core
+    plan: basic-256mb        # "free" existe, pero Render la ELIMINA a los 30 días: solo para pruebas.
+
+services:
+  - type: web
+    name: diamond-store-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - { key: RENDER_DB_HOST,     fromDatabase: { name: diamond-core-db, property: host } }
+      - { key: RENDER_DB_PORT,     fromDatabase: { name: diamond-core-db, property: port } }
+      - { key: RENDER_DB_NAME,     fromDatabase: { name: diamond-core-db, property: database } }
+      - { key: RENDER_DB_USER,     fromDatabase: { name: diamond-core-db, property: user } }
+      - { key: RENDER_DB_PASSWORD, fromDatabase: { name: diamond-core-db, property: password } }
+      - { key: SUPABASE_DB_URL,      sync: false }   # jdbc:postgresql://aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+      - { key: SUPABASE_DB_USER,     sync: false }   # postgres.<project-ref>
+      - { key: SUPABASE_DB_PASSWORD, sync: false }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: CORS_ORIGINS, sync: false }           # URL del sitio estático, p. ej. https://diamond-store.onrender.com
+      - { key: ADMIN_EMAIL,    sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }
+
+  - type: web
+    name: diamond-store
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - { key: VITE_API_URL, sync: false }           # URL pública de diamond-store-api
+    routes:
+      - { type: rewrite, source: /*, destination: /index.html }   # necesario para React Router

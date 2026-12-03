@@ -1,0 +1,36 @@
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+spring:
+  config:
+    import: optional:file:.env[.properties]   # lee backend/.env (ejecuta siempre desde la carpeta backend)
+  flyway:
+    enabled: false          # las migraciones se ejecutan por base de datos en config/Databases.java
+  jackson:
+    default-property-inclusion: always
+
+management:
+  endpoints.web.exposure.include: health
+
+app:
+  datasource:
+    # BASE 1 · Supabase (catálogo + contenido). Usa el "Session pooler" (puerto 5432).
+    catalogo:
+      url: ${SUPABASE_DB_URL:jdbc:postgresql://localhost:5432/catalogo}
+      username: ${SUPABASE_DB_USER:postgres}
+      password: ${SUPABASE_DB_PASSWORD:postgres}
+    # BASE 2 · Render (usuarios, pedidos, favoritos, notificaciones)
+    core:
+      url: ${RENDER_DB_URL:jdbc:postgresql://${RENDER_DB_HOST:localhost}:${RENDER_DB_PORT:5432}/${RENDER_DB_NAME:core}}
+      username: ${RENDER_DB_USER:postgres}
+      password: ${RENDER_DB_PASSWORD:postgres}
+  pool-size: ${DB_POOL_SIZE:5}
+  jwt:
+    secret: ${JWT_SECRET}            # mínimo 32 caracteres
+    horas: ${JWT_HORAS:12}
+  cors:
+    origins: ${CORS_ORIGINS:http://localhost:5173}
+  admin:                             # crea el primer administrador si todavía no existe ninguno
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}

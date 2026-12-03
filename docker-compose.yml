@@ -1,0 +1,10 @@
+# Dos Postgres locales que imitan las dos bases en la nube (desarrollo).
+services:
+  db-catalogo:           # ≙ Supabase
+    image: postgres:16
+    environment: { POSTGRES_DB: catalogo, POSTGRES_PASSWORD: postgres }
+    ports: ["5441:5432"]
+  db-core:               # ≙ Render
+    image: postgres:16
+    environment: { POSTGRES_DB: core, POSTGRES_PASSWORD: postgres }
+    ports: ["5442:5432"]

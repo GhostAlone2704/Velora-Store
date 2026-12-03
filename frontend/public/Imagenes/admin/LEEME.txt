@@ -1,0 +1,8 @@
+FOTOS DE AMBIENTE DEL PANEL DE ADMINISTRACIÓN (opcionales)
+==========================================================
+  fondo.jpg     Edificio/arquitectura que se ve difuminado arriba a la derecha del dashboard
+                (horizontal, 1600-2200 px de ancho, menos de 300 KB).
+  sidebar.jpg   Foto que se ve difuminada al pie de la barra lateral (vertical, ~600 x 900 px).
+
+Si no existen, el panel se ve igual con fondos lisos. Se aplican con una opacidad baja para que no
+molesten a la lectura (en modo oscuro más visibles que en claro).

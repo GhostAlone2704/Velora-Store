@@ -1,0 +1,28 @@
+FOTOS DE LA LANDING PAGE
+========================
+Copia aquí las fotos de tu diseño con EXACTAMENTE estos nombres (formato .jpg).
+Si un archivo no existe, la página usa una imagen de reemplazo y sigue funcionando.
+Una foto nueva con el mismo nombre reemplaza a la anterior (no hay que tocar código).
+
+  YA COLOCADAS
+  intro-2.jpg       Escena 2: mujer apoyada en el muro con escaleras  ("Tu estilo")
+  intro-3.jpg       Escena 3: mujer sentada en las escaleras           ("Tus propias reglas")
+  intro-4.jpg       Escena 4: hombre apoyado en la pared               ("Tu esencia" / "Encuéntralo aquí")
+  intro-5.jpg       Escena 5: los tres modelos                         ("Encuéntralo en VELORA")
+  hero.jpg          Hero "STYLE BEYOND TIME." (espalda con espalda)
+
+  PENDIENTES (mientras tanto se usa una imagen de reemplazo)
+  intro-1.jpg       Escena 1: fondo de "¿Buscas algo diferente?"  (hoy: _temp-intro-1.jpg, recorte oscuro de la foto 2)
+  women.jpg         Tarjeta WOMEN            (hoy: intro-3.jpg)
+  men.jpg           Tarjeta MEN              (hoy: intro-4.jpg)
+  accessories.jpg   Tarjeta ACCESSORIES      (hoy: foto de la tienda del proyecto)
+  lookbook.jpg      Sección "THE ART OF DRESSING."  (hoy: intro-5.jpg)
+  about.jpg         Sección "MORE THAN WHAT YOU WEAR." (sastre con maniquí)
+  lookbook-1.jpg ... lookbook-6.jpg   Las 6 fotos del modal "Lookbook" (hoy: reutiliza las de arriba)
+                                      Los pies de foto se editan en src/landing/assets.js (const LOOKS)
+
+Encuadre: si una foto nueva se recorta mal en celular, ajusta su "foco" (por ejemplo '30% 40%')
+en src/landing/Intro.jsx (escenas), Sections.jsx (hero y tarjetas) o assets.js (looks).
+
+Consejos: ancho entre 1600 y 2400 px y peso menor a 400 KB por foto (comprime en squoosh.app o convierte a JPG).
+Si tus archivos son .webp o .png, cambia la extensión en  src/landing/assets.js
