@@ -12,20 +12,20 @@
 begin;
   with nuevo as (
     insert into usuarios_perfil (nombre, apellido, telefono, email, rol)
-    values ('Demo', 'Transacción', '999999999', 'demo.tx@diamond.com', 'user')
+    values ('Demo', 'Transacción', '999999999', 'demo.tx@velora.com', 'user')
     returning id)
   insert into usuarios_seguridad (id, password_hash)
   select id, '$2a$10$hash-de-demostracion' from nuevo;
 commit;
-select * from usuarios where email = 'demo.tx@diamond.com';          -- aparece completo (JOIN de los 2 fragmentos)
+select * from usuarios where email = 'demo.tx@velora.com';          -- aparece completo (JOIN de los 2 fragmentos)
 
 -- T1b. Caso fallido: ROLLBACK (el perfil insertado dentro de la transacción desaparece)
 begin;
   insert into usuarios_perfil (nombre, apellido, telefono, email, rol)
-  values ('Fantasma', 'Rollback', '000000000', 'fantasma.tx@diamond.com', 'user');
-  select count(*) as dentro_de_la_transaccion from usuarios_perfil where email = 'fantasma.tx@diamond.com';  -- 1
+  values ('Fantasma', 'Rollback', '000000000', 'fantasma.tx@velora.com', 'user');
+  select count(*) as dentro_de_la_transaccion from usuarios_perfil where email = 'fantasma.tx@velora.com';  -- 1
 rollback;
-select count(*) as despues_del_rollback from usuarios_perfil where email = 'fantasma.tx@diamond.com';       -- 0
+select count(*) as despues_del_rollback from usuarios_perfil where email = 'fantasma.tx@velora.com';       -- 0
 
 -- ---------------------------------------------------------------------
 -- T2 · Registro de un pedido  (RENDER)
@@ -54,7 +54,7 @@ where p.cliente ->> 'nombre' = 'Cliente Demo';
 -- ---------------------------------------------------------------------
 delete from pedidos  where cliente ->> 'nombre' = 'Cliente Demo';    -- los ítems caen en cascada
 delete from notificaciones where mensaje like 'Nueva venta registrada: VEN-%' and creado_en > now() - interval '1 hour';
-delete from usuarios_perfil where email = 'demo.tx@diamond.com';     -- la seguridad cae en cascada
+delete from usuarios_perfil where email = 'demo.tx@velora.com';     -- la seguridad cae en cascada
 
 -- =====================================================================
 -- T3 · Reserva de stock  (SUPABASE · fragmentación horizontal)  → ejecutar en la base de Supabase
@@ -70,3 +70,19 @@ delete from usuarios_perfil where email = 'demo.tx@diamond.com';     -- la segur
 -- NOTA: una compra completa toca las DOS bases (stock en Supabase, pedido en Render). No existe una
 -- transacción única entre bases distintas, por eso el backend aplica el patrón "saga":
 -- (1) reservar stock (T3)  →  (2) registrar el pedido (T2)  →  (3) si el paso 2 falla, devolver el stock.
+
+-- =====================================================================
+-- T4 · Cancelación de un pedido  (RENDER + SUPABASE)  → transacción COMPENSATORIA de la saga
+-- Fase 1 (Render, atómica): cambia el estado SOLO si sigue en el estado esperado y escribe el historial.
+-- Fase 2 (Supabase): devuelve el stock de cada ítem.  El backend lo hace en PedidoEstadoService.
+-- =====================================================================
+-- Fase 1 · base de RENDER (reemplaza 1 por el id del pedido a cancelar; debe estar "En proceso" o "Enviado")
+-- begin;
+--   update pedidos set estado = 'Cancelado' where id = 1 and estado in ('En proceso', 'Enviado') returning id, numero;
+--   -- si devolvió 0 filas: otro usuario lo cambió antes o ya era final → no se hace nada más
+--   insert into pedido_historial (pedido_id, estado, actor, nota) values (1, 'Cancelado', 'admin:demo', 'Stock devuelto al catálogo');
+-- commit;
+-- select estado, actor, nota, creado_en from pedido_historial where pedido_id = 1 order by creado_en, id;   -- línea de tiempo
+--
+-- Fase 2 · base de SUPABASE (por cada ítem del pedido)
+-- update productos set stock = stock + 1 where id = 2;

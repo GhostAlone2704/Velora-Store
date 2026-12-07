@@ -19,7 +19,7 @@ Si instalaste algo recién, **cierra y vuelve a abrir** PowerShell.
    - `SUPABASE_DB_PASSWORD=<tu contraseña>`
 
 ### Render (base 2: usuarios y pedidos)
-1. render.com → *New → PostgreSQL*. Ponle nombre (p. ej. `diamond-core-db`) y crea.
+1. render.com → *New → PostgreSQL*. Ponle nombre (p. ej. `velora-core-db`) y crea.
 2. Cuando esté *Available*, abre la base → sección **Connections** → copia los datos **External**: *Hostname* (termina en `.render.com`), *Database*, *Username*, *Password*.
 3. Llena en `.env`:
    - `RENDER_DB_URL=jdbc:postgresql://<HOSTNAME>:5432/<DATABASE>?sslmode=require`
@@ -29,16 +29,16 @@ Si instalaste algo recién, **cierra y vuelve a abrir** PowerShell.
 
 ## Paso 2 · Backend (terminal 1)
 ```powershell
-cd diamond-store\backend
+cd Velora-Store\backend
 copy .env.example .env
 notepad .env                 # rellena los valores del Paso 1 y guarda
 .\mvnw.cmd spring-boot:run
 ```
-La primera vez descarga Maven y las librerías (varios minutos). Verás "Started DiamondApplication" y Flyway habrá creado las tablas en **ambas** bases. Prueba: http://localhost:8080/api/productos debe mostrar 6 productos.
+La primera vez descarga Maven y las librerías (varios minutos). Verás "Started VeloraApplication" y Flyway habrá creado las tablas en **ambas** bases. Prueba: http://localhost:8080/api/productos debe mostrar 6 productos.
 
 ## Paso 3 · Frontend (terminal 2)
 ```powershell
-cd diamond-store\frontend
+cd Velora-Store\frontend
 npm install
 npm run dev
 ```

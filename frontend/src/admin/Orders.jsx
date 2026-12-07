@@ -2,10 +2,14 @@ import { useMemo, useState } from 'react';
 import { Badge, Button, Col, Form, Modal, Row, Table } from 'react-bootstrap';
 import { api } from '../api.js';
 import { descargarCsv } from '../csv.js';
+import HistorialPedido from '../components/HistorialPedido.jsx';
 import { Async, fecha, img, money, useApi } from '../lib.jsx';
 
-const ESTADOS = ['En proceso', 'Enviado', 'Completado', 'Cancelado'];
-const PASOS = ['En proceso', 'Enviado', 'Completado'];
+const ESTADOS = ['Pendiente de pago', 'En proceso', 'Enviado', 'Completado', 'Cancelado'];
+const PASOS = ['Pendiente de pago', 'En proceso', 'Enviado', 'Completado'];
+// Debe coincidir con PedidoEstadoService.TRANSICIONES del backend (el servidor es quien manda; esto solo evita opciones inválidas)
+// "Pendiente de pago" → "En proceso" solo ocurre cuando el cliente confirma el pago (no es una acción del administrador)
+const TRANSICIONES = { 'Pendiente de pago': ['Cancelado'], 'En proceso': ['Enviado', 'Cancelado'], Enviado: ['Completado', 'Cancelado'], Completado: [], Cancelado: [] };
 const SIN_FILTROS = { q: '', estado: '', desde: '', hasta: '' };
 
 const COLUMNAS = [
@@ -15,7 +19,7 @@ const COLUMNAS = [
   ['Productos', (p) => p.items.map((i) => `${i.nombre}${i.talla ? ` (${i.talla})` : ''} x${i.cantidad}`).join('; ')],
 ];
 
-/** Línea de tiempo según el estado actual (la BD guarda el estado vigente, no un historial con horas). */
+/** Barra de progreso según el estado actual; debajo se muestra el historial real con fechas. */
 function Linea({ estado }) {
   if (estado === 'Cancelado') return <p className="va-linea__cancel"><Badge bg="danger">Cancelado</Badge> El pedido fue cancelado.</p>;
   const actual = PASOS.indexOf(estado);
@@ -33,6 +37,7 @@ export default function Orders() {
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
 
   const cambiar = async (p, estado) => {
+    if (estado === 'Cancelado' && !confirm(`¿Cancelar el pedido ${p.numero}? Se devolverá el stock al catálogo y no se podrá reactivar.`)) return;
     try { await api.put(`/admin/pedidos/${p.id}/estado`, { estado }); r.reload(); setVer((v) => (v && v.id === p.id ? { ...v, estado } : v)); } catch (e) { alert(e.message); }
   };
   const borrar = async (p) => { if (confirm(`¿Eliminar el pedido ${p.numero}?`)) { await api.del(`/admin/pedidos/${p.id}`).catch((e) => alert(e.message)); setVer(null); r.reload(); } };
@@ -71,7 +76,7 @@ export default function Orders() {
         <Table responsive hover className="align-middle">
           <thead><tr><th>N°</th><th>Fecha</th><th>Cliente</th><th>Pago</th><th>Total</th><th>Estado</th><th></th></tr></thead>
           <tbody>{filtrados.map((p) => (
-            <tr key={p.id}><td>{p.numero}</td><td>{fecha(p.fecha)}</td><td>{p.cliente.nombre}<div className="small text-secondary">{p.usuarioId ? 'Registrado' : 'Invitado'}</div></td><td>{p.metodoPago}</td><td className="text-gold">{money(p.total)}</td><td><select className="va-estado" value={p.estado} onChange={(e) => cambiar(p, e.target.value)} aria-label={`Estado del pedido ${p.numero}`}>{ESTADOS.map((s) => <option key={s}>{s}</option>)}</select></td>
+            <tr key={p.id}><td>{p.numero}</td><td>{fecha(p.fecha)}</td><td>{p.cliente.nombre}<div className="small text-secondary">{p.usuarioId ? 'Registrado' : 'Invitado'}</div></td><td>{p.metodoPago}</td><td className="text-gold">{money(p.total)}</td><td><select className="va-estado" value={p.estado} disabled={!TRANSICIONES[p.estado]?.length} onChange={(e) => cambiar(p, e.target.value)} aria-label={`Estado del pedido ${p.numero}`}>{[p.estado, ...(TRANSICIONES[p.estado] || [])].map((s) => <option key={s}>{s}</option>)}</select></td>
               <td className="text-end text-nowrap"><Button size="sm" variant="outline-light" className="me-2" onClick={() => setVer(p)}>Detalle</Button><Button size="sm" variant="outline-danger" onClick={() => borrar(p)}>Eliminar</Button></td></tr>))}</tbody>
         </Table>
       )}</Async>
@@ -80,6 +85,8 @@ export default function Orders() {
         {ver && <><Modal.Header closeButton><Modal.Title>Pedido {ver.numero} <small className="text-secondary fs-6">· {fecha(ver.fecha)}</small></Modal.Title></Modal.Header>
           <Modal.Body>
             <Linea estado={ver.estado} />
+            <h6 className="text-secondary text-uppercase small">Historial</h6>
+            <div className="mb-3"><HistorialPedido key={ver.id + ver.estado} pedidoId={ver.id} mostrarActor /></div>
             <Row className="g-3 mb-3">
               <Col md={6}><h6 className="text-secondary text-uppercase small">Cliente</h6>
                 <p className="mb-1"><strong>{ver.cliente.nombre}</strong> <Badge bg="secondary">{ver.usuarioId ? 'Registrado' : 'Invitado'}</Badge></p>
@@ -102,7 +109,8 @@ export default function Orders() {
           </Modal.Body>
           <Modal.Footer className="justify-content-between">
             <label className="d-flex align-items-center gap-2 small">Estado
-              <select className="va-estado" value={ver.estado} onChange={(e) => cambiar(ver, e.target.value)}>{ESTADOS.map((s) => <option key={s}>{s}</option>)}</select></label>
+              <select className="va-estado" value={ver.estado} disabled={!TRANSICIONES[ver.estado]?.length} onChange={(e) => cambiar(ver, e.target.value)}>{[ver.estado, ...(TRANSICIONES[ver.estado] || [])].map((s) => <option key={s}>{s}</option>)}</select></label>
+            <a className="small" href={`/boleta/${ver.id}`} target="_blank" rel="noreferrer">Ver boleta</a>
             <Button variant="outline-light" onClick={() => setVer(null)}>Cerrar</Button>
           </Modal.Footer></>}
       </Modal>

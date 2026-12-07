@@ -18,7 +18,7 @@ const ACCESOS = [
   ['/admin/usuarios', 'users', 'Ver usuarios'],
   ['/admin/contenido', 'image', 'Editar contenido'],
 ];
-const CLASE_ESTADO = { Completado: 'ok', 'En proceso': 'warn', Enviado: 'info', Cancelado: 'bad' };
+const CLASE_ESTADO = { Completado: 'ok', 'Pendiente de pago': 'warn', 'En proceso': 'warn', Enviado: 'info', Cancelado: 'bad' };
 
 export function Selector({ valor, onChange, opciones, icono, etiqueta }) {
   return (

@@ -11,32 +11,50 @@ const COLUMNAS = [['ID', (p) => p.id], ['Nombre', (p) => p.nombre], ['Género', 
 
 const VACIO = { nombre: '', categoria: 'hombre', tipo: 'camiseta', precio: 0, stock: 0, descuento: 0, colorPrincipal: '', material: '', diseno: '', cuidados: '', descripcion: '', imagen: '', galeria: [], tallas: [], nuevo: false, destacado: false, activo: true };
 
+/** Definido FUERA de Formulario: si se declarara dentro, React lo remontaría en cada tecla y el campo perdería el foco. */
+const Campo = ({ p, set, k, label, type = 'text', as, rows, md = 6, ro, valor }) => <Col md={md}><Form.Label className="small mb-1">{label}</Form.Label><Form.Control as={as} rows={rows} type={type} readOnly={ro} value={valor ?? p[k] ?? ''} onChange={set(k)} /></Col>;
+
 function Formulario({ inicial, onClose, onSaved }) {
   const [p, setP] = useState({ ...inicial, galeria: (inicial.galeria || []).join('\n'), tallas: (inicial.tallas || []).join(', ') });
   const [error, setError] = useState('');
   const set = (k) => (e) => setP((s) => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   const lista = (t, sep) => t.split(sep).map((x) => x.trim()).filter(Boolean);
+  const tallasLista = [...new Set(lista(p.tallas, ',').map((t) => t.toUpperCase()))];
+  const tieneTallas = tallasLista.length > 0;
+  const stockDe = (t) => Number(p.stockTallas?.[t] ?? 0);
+  const suma = tallasLista.reduce((n, t) => n + stockDe(t), 0);
+  const setTalla = (t) => (e) => setP((s) => ({ ...s, stockTallas: { ...(s.stockTallas || {}), [t]: Math.max(0, Number(e.target.value) || 0) } }));
 
   const guardar = async () => {
-    const body = { ...p, precio: Number(p.precio), stock: Number(p.stock), descuento: Number(p.descuento), galeria: lista(p.galeria, '\n'), tallas: lista(p.tallas, ',').map((t) => t.toUpperCase()) };
+    const body = { ...p, precio: Number(p.precio), stock: tieneTallas ? suma : Number(p.stock), descuento: Number(p.descuento), galeria: lista(p.galeria, '\n'), tallas: tallasLista, stockTallas: Object.fromEntries(tallasLista.map((t) => [t, stockDe(t)])) };
     try { p.id ? await api.put(`/admin/productos/${p.id}`, body) : await api.post('/admin/productos', body); onSaved(); } catch (e) { setError(e.message); }
   };
-  const Campo = ({ k, label, type = 'text', as, rows, md = 6 }) => <Col md={md}><Form.Label className="small mb-1">{label}</Form.Label><Form.Control as={as} rows={rows} type={type} value={p[k] ?? ''} onChange={set(k)} /></Col>;
 
   return (
     <Modal show onHide={onClose} size="lg" scrollable>
       <Modal.Header closeButton><Modal.Title>{p.id ? 'Editar producto' : 'Crear producto'}</Modal.Title></Modal.Header>
       <Modal.Body>
         <Row className="g-3">
-          <Campo k="nombre" label="Nombre" />
+          <Campo p={p} set={set} k="nombre" label="Nombre" />
           <Col md={6}><Form.Label className="small mb-1">Género / categoría</Form.Label><Form.Control list="cats" value={p.categoria} onChange={set('categoria')} /><datalist id="cats"><option value="hombre" /><option value="mujer" /></datalist></Col>
           <Col md={6}><Form.Label className="small mb-1">Tipo de prenda</Form.Label><Form.Select value={p.tipo || 'accesorio'} onChange={set('tipo')}>{TIPOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Form.Select></Col>
-          <Campo k="precio" label="Precio (S/)" type="number" md={3} /><Campo k="stock" label="Stock" type="number" md={3} /><Campo k="descuento" label="Descuento %" type="number" md={3} /><Campo k="colorPrincipal" label="Color principal" md={3} />
-          <Campo k="imagen" label="Imagen principal (ruta o URL)" md={12} />
-          <Campo k="galeria" label="Galería (una ruta/URL por línea)" as="textarea" rows={3} md={12} />
-          <Campo k="tallas" label="Tallas (separadas por coma: S, M, L)" md={12} />
-          <Campo k="descripcion" label="Descripción" as="textarea" rows={2} md={12} />
-          <Campo k="material" label="Material" /><Campo k="diseno" label="Diseño" /><Campo k="cuidados" label="Cuidados" md={12} />
+          <Campo p={p} set={set} k="precio" label="Precio (S/)" type="number" md={3} /><Campo p={p} set={set} k="stock" label={tieneTallas ? 'Stock total (suma)' : 'Stock'} type="number" md={3} ro={tieneTallas} valor={tieneTallas ? suma : undefined} /><Campo p={p} set={set} k="descuento" label="Descuento %" type="number" md={3} /><Campo p={p} set={set} k="colorPrincipal" label="Color principal" md={3} />
+          <Campo p={p} set={set} k="imagen" label="Imagen principal (ruta o URL)" md={12} />
+          <Campo p={p} set={set} k="galeria" label="Galería (una ruta/URL por línea)" as="textarea" rows={3} md={12} />
+          <Campo p={p} set={set} k="tallas" label="Tallas (separadas por coma: S, M, L)" md={12} />
+          {tieneTallas && (
+            <Col xs={12}>
+              <Form.Label className="small mb-1">Stock por talla</Form.Label>
+              <div className="d-flex gap-3 flex-wrap">
+                {tallasLista.map((t) => (
+                  <div key={t} style={{ width: 84 }}>
+                    <div className="small text-secondary text-center">{t}</div>
+                    <Form.Control type="number" min={0} value={stockDe(t)} onChange={setTalla(t)} aria-label={`Stock talla ${t}`} />
+                  </div>))}
+              </div>
+            </Col>)}
+          <Campo p={p} set={set} k="descripcion" label="Descripción" as="textarea" rows={2} md={12} />
+          <Campo p={p} set={set} k="material" label="Material" /><Campo p={p} set={set} k="diseno" label="Diseño" /><Campo p={p} set={set} k="cuidados" label="Cuidados" md={12} />
           <Col xs={12} className="d-flex gap-4">
             {[['nuevo', 'Nuevo'], ['destacado', 'Destacado'], ['activo', 'Visible en la tienda']].map(([k, l]) => <Form.Check key={k} type="switch" id={k} label={l} checked={!!p[k]} onChange={set(k)} />)}
           </Col>
@@ -71,7 +89,7 @@ export default function Products() {
               <td><img src={img(p.imagen)} alt="" style={{ width: 44, height: 56, objectFit: 'cover', borderRadius: 6 }} /></td>
               <td>{p.nombre}</td><td>{cap(p.categoria)}</td>
               <td>{money(p.precio)}{p.descuento > 0 && <Badge bg="danger" className="ms-2">-{p.descuento}%</Badge>}</td>
-              <td className={p.stock < 5 ? 'text-warning' : ''}>{p.stock}</td>
+              <td className={p.stock < 5 ? 'text-warning' : ''}>{p.stock}{p.tallas.length > 0 && <div className="small text-secondary">{p.tallas.map((t) => `${t}:${p.stockTallas?.[t] ?? 0}`).join(' · ')}</div>}</td>
               <td>{p.activo ? <Badge bg="success">Visible</Badge> : <Badge bg="secondary">Oculto</Badge>}</td>
               <td className="text-end text-nowrap"><Button size="sm" variant="outline-light" className="me-2" onClick={() => setEdit(p)}>Editar</Button><Button size="sm" variant="outline-danger" onClick={() => borrar(p)}>Eliminar</Button></td>
             </tr>))}</tbody>

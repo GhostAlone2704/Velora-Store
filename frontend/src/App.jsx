@@ -8,6 +8,9 @@ import Cart from './pages/Cart.jsx';
 import Checkout from './pages/Checkout.jsx';
 import Auth from './pages/Auth.jsx';
 import Account from './pages/Account.jsx';
+import Boleta from './pages/Boleta.jsx';
+import Pago from './pages/Pago.jsx';
+import Devolucion from './pages/Devolucion.jsx';
 import Favorites from './pages/Favorites.jsx';
 
 // El panel de administración se descarga solo cuando alguien entra a /admin
@@ -28,6 +31,9 @@ export default function App() {
           <Route path="login" element={<Auth modo="login" />} />
           <Route path="registro" element={<Auth modo="registro" />} />
           <Route path="cuenta" element={<Account />} />
+          <Route path="pago/:id" element={<Pago />} />
+          <Route path="devolucion/:id" element={<Devolucion />} />
+          <Route path="boleta/:id" element={<Boleta />} />
           <Route path="favoritos" element={<Favorites />} />
         </Route>
         <Route path="admin/*" element={<Admin />} />

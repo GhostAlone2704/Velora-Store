@@ -12,9 +12,10 @@ import Database from './Database.jsx';
 import Notifications from './Notifications.jsx';
 import Orders from './Orders.jsx';
 import Products from './Products.jsx';
+import Returns from './Returns.jsx';
 import Users from './Users.jsx';
 
-const LINKS = [['', 'home', 'Dashboard'], ['productos', 'tag', 'Productos'], ['pedidos', 'cart', 'Ventas'], ['usuarios', 'users', 'Usuarios'], ['contenido', 'image', 'Contenido'], ['base-datos', 'shield', 'Base de datos'], ['notificaciones', 'bell', 'Notificaciones']];
+const LINKS = [['', 'home', 'Dashboard'], ['productos', 'tag', 'Productos'], ['pedidos', 'cart', 'Ventas'], ['devoluciones', 'package', 'Devoluciones'], ['usuarios', 'users', 'Usuarios'], ['contenido', 'image', 'Contenido'], ['base-datos', 'shield', 'Base de datos'], ['notificaciones', 'bell', 'Notificaciones']];
 
 /** Marco del panel: barra lateral, buscador, modo claro/oscuro, campana y usuario. */
 export default function AdminLayout() {
@@ -84,6 +85,7 @@ export default function AdminLayout() {
             <Route index element={<Dashboard />} />
             <Route path="productos" element={<Products />} />
             <Route path="pedidos" element={<Orders />} />
+            <Route path="devoluciones" element={<Returns />} />
             <Route path="usuarios" element={<Users />} />
             <Route path="contenido" element={<Content />} />
             <Route path="base-datos" element={<Database />} />

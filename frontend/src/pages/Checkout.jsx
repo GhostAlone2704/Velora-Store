@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Button, Col, Container, Form, Row } from 'react-bootstrap';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { img, money, useApi } from '../lib.jsx';
 import { useStore } from '../store.jsx';
@@ -10,20 +10,12 @@ const soloDigitos = (v, max) => v.replace(/\D/g, '').slice(0, max);
 export default function Checkout() {
   const { cart, subtotal, clearCart, user } = useStore();
   const envios = useApi('/envios');
-  const [f, setF] = useState({ nombre: user ? `${user.nombre} ${user.apellido}`.trim() : '', telefono: user?.telefono || '', direccion: '', referencia: '', departamento: '', metodo: '', numero: '', titular: '', vence: '', cvv: '', yape: '' });
+  const [f, setF] = useState({ nombre: user ? `${user.nombre} ${user.apellido}`.trim() : '', telefono: user?.telefono || '', direccion: '', referencia: '', departamento: '', documento: '', metodo: '', numero: '', titular: '', vence: '', cvv: '', yape: '' });
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [pedido, setPedido] = useState(null);
+  const nav = useNavigate();
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
 
-  if (pedido) return (
-    <Container className="py-5 text-center" style={{ maxWidth: 520 }}>
-      <h2 className="text-gold">¡Gracias por tu compra!</h2>
-      <p className="mb-1">Tu pedido <strong>{pedido.numero}</strong> fue registrado.</p>
-      <p>Total pagado: <strong>{money(pedido.total)}</strong></p>
-      <Button as={Link} to="/shop" variant="gold">Seguir comprando</Button>
-    </Container>
-  );
   if (!user) return <Navigate to="/login" state={{ from: '/checkout' }} replace />;   // comprar exige cuenta
   if (!cart.length) return <Navigate to="/carrito" replace />;
 
@@ -33,6 +25,7 @@ export default function Checkout() {
   const confirmar = async () => {
     setError('');
     if (!f.nombre.trim() || !f.telefono.trim() || !f.direccion.trim() || !f.departamento) return setError('Completa todos los datos de envío.');
+    if (f.documento.trim() && !/^\d{8}$/.test(f.documento.trim())) return setError('El DNI debe tener 8 dígitos.');
     if (!f.metodo) return setError('Selecciona un método de pago.');
     let datosPago;
     if (esTarjeta) {
@@ -50,11 +43,11 @@ export default function Checkout() {
     try {
       const res = await api.post('/pedidos', {
         items: cart.map((x) => ({ productoId: x.id, talla: x.talla, cantidad: x.cantidad })),   // el precio lo calcula el servidor
-        cliente: { nombre: f.nombre.trim(), telefono: f.telefono.trim(), direccion: f.direccion.trim(), referencia: f.referencia.trim(), departamento: f.departamento },
+        cliente: { nombre: f.nombre.trim(), telefono: f.telefono.trim(), direccion: f.direccion.trim(), referencia: f.referencia.trim(), departamento: f.departamento, documento: f.documento.trim() || null },
         metodoPago: f.metodo, datosPago,
       });
+      nav(`/pago/${res.id}`, { replace: true });   // el pedido queda "Pendiente de pago" con el stock reservado: se confirma en el siguiente paso
       clearCart();
-      setPedido(res);
     } catch (e) { setError(e.message); } finally { setEnviando(false); }
   };
 
@@ -70,6 +63,7 @@ export default function Checkout() {
               <Col md={6}><Form.Control placeholder="Teléfono" value={f.telefono} onChange={set('telefono')} /></Col>
               <Col xs={12}><Form.Control placeholder="Dirección" value={f.direccion} onChange={set('direccion')} /></Col>
               <Col xs={12}><Form.Control placeholder="Referencia (opcional)" value={f.referencia} onChange={set('referencia')} /></Col>
+              <Col xs={12}><Form.Control placeholder="DNI para la boleta (8 dígitos · obligatorio desde S/ 700)" inputMode="numeric" maxLength={8} value={f.documento} onChange={set('documento')} /></Col>
               <Col xs={12}>
                 <Form.Select value={f.departamento} onChange={set('departamento')}>
                   <option value="">Selecciona tu departamento</option>
@@ -79,7 +73,7 @@ export default function Checkout() {
             </Row>
           </div>
           <div className="stat-card h-auto">
-            <h5 className="mb-3">Pago <small className="text-secondary fs-6">(simulado: no se procesan cobros reales)</small></h5>
+            <h5 className="mb-3">Pago <small className="text-secondary fs-6">(simulado: no se procesan cobros reales · lo confirmarás en el siguiente paso)</small></h5>
             <Form.Select className="mb-3" value={f.metodo} onChange={set('metodo')}>
               <option value="">Método de pago</option><option>Débito</option><option>Crédito</option><option>Yape</option>
             </Form.Select>
@@ -109,8 +103,8 @@ export default function Checkout() {
             <div className="d-flex justify-content-between"><span>Envío</span><span>{money(envio)}</span></div>
             <div className="d-flex justify-content-between fs-5 mt-2"><strong>Total</strong><strong className="text-gold">{money(subtotal + envio)}</strong></div>
             {error && <Alert variant="danger" className="mt-3 py-2">{error}</Alert>}
-            <Button variant="gold" className="w-100 mt-3" disabled={enviando} onClick={confirmar}>{enviando ? 'Procesando…' : 'Confirmar pedido'}</Button>
-            <p className="small text-secondary mt-2 mb-0">El total final se confirma en el servidor con los precios vigentes del catálogo.</p>
+            <Button variant="gold" className="w-100 mt-3" disabled={enviando} onClick={confirmar}>{enviando ? 'Reservando…' : 'Continuar al pago'}</Button>
+            <p className="small text-secondary mt-2 mb-0">El total final se confirma en el servidor con los precios vigentes. Reservaremos tu stock mientras confirmas el pago.</p>
           </div>
         </Col>
       </Row>

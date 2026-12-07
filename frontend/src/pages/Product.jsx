@@ -16,6 +16,9 @@ function Detalle({ p, todos }) {
   const [aviso, setAviso] = useState(null);
   const relacionados = useMemo(() => todos.filter((x) => x.id !== p.id).slice(0, 4), [todos, p.id]);
   const agotado = p.stock <= 0;
+  const stockTalla = (t) => p.stockTallas?.[t] ?? 0;
+  const disponible = talla ? stockTalla(talla) : p.stock;        // unidades que se pueden pedir ahora
+  const elegir = (t) => { setTalla(t); setCant((c) => Math.max(1, Math.min(c, stockTalla(t)))); };
 
   const añadir = () => {
     if (p.tallas.length && !talla) return setAviso({ v: 'warning', t: 'Selecciona una talla para continuar' });
@@ -43,7 +46,7 @@ function Detalle({ p, todos }) {
           <h6>Talla</h6>
           <div className="d-flex gap-2 mb-4 flex-wrap">
             {p.tallas.length
-              ? p.tallas.map((t) => <Button key={t} size="sm" className="size-pill" variant={talla === t ? 'gold' : 'outline-light'} onClick={() => setTalla(t)}>{t}</Button>)
+              ? p.tallas.map((t) => <Button key={t} size="sm" className="size-pill" variant={talla === t ? 'gold' : 'outline-light'} disabled={stockTalla(t) <= 0} title={stockTalla(t) <= 0 ? 'Talla agotada' : undefined} style={stockTalla(t) <= 0 ? { textDecoration: 'line-through', opacity: 0.45 } : undefined} onClick={() => elegir(t)}>{t}</Button>)
               : <span className="text-secondary">Próximamente en nuevas tallas.</span>}
           </div>
 
@@ -51,12 +54,12 @@ function Detalle({ p, todos }) {
             <div className="btn-group">
               <Button variant="outline-light" onClick={() => setCant((c) => Math.max(1, c - 1))}>−</Button>
               <span className="btn btn-outline-light disabled" style={{ minWidth: 48 }}>{cant}</span>
-              <Button variant="outline-light" onClick={() => setCant((c) => Math.min(Math.min(20, p.stock || 1), c + 1))}>+</Button>
+              <Button variant="outline-light" onClick={() => setCant((c) => Math.min(Math.min(20, disponible || 1), c + 1))}>+</Button>
             </div>
             <Button variant="gold" disabled={agotado} onClick={añadir}>{agotado ? 'Agotado' : 'Añadir al carrito'}</Button>
             <FavButton id={p.id} className="btn btn-outline-light">{(a) => <><Icon name="heart" filled={a} className="me-2" />{a ? 'En favoritos' : 'Favorito'}</>}</FavButton>
           </div>
-          {!agotado && p.stock <= 5 && <p className="small text-warning">¡Últimas {p.stock} unidades!</p>}
+          {!agotado && disponible > 0 && disponible <= 5 && <p className="small text-warning">¡{talla ? `Quedan ${disponible} de la talla ${talla}` : `Últimas ${disponible} unidades`}!</p>}
           {aviso && <Alert variant={aviso.v} dismissible onClose={() => setAviso(null)} className="py-2">{aviso.t}</Alert>}
 
           <Accordion flush className="mt-4">
